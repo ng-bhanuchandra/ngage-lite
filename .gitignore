@@ -1,0 +1,5 @@
+node_modules
+web-ui/.vscode/settings.json
+.DS_Store
+.vscode/settings.json
+web-ui/.env

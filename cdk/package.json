@@ -1,0 +1,43 @@
+{
+  "name": "cdk",
+  "version": "0.1.0",
+  "bin": {
+    "cdk": "bin/cdk.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "jest",
+    "deploy-staging": "npm run prepare-socket-server && npm run cdk-bootstrap && cdk deploy ivs-stack-staging --profile ngenux-ivs",
+    "fe-build-deploy-staging": "npm run fe-build && npm run cdk-bootstrap && npm run fe-deploy-staging",
+    "fe-deploy-staging": "cdk deploy ivs-frontend-stack-staging --require-approval never --profile ngenux-ivs",
+    "cdk-bootstrap-aws-pipeline": "cdk bootstrap",
+    "deploy-dev-aws-pipeline": "npm run cdk-bootstrap-aws-pipeline && cdk deploy ivs-stack-dev-v2 --require-approval never",
+    "cdk-bootstrap": "cdk bootstrap --profile ngenux-ivs",
+    "deploy-dev": "npm run cdk-bootstrap && cdk deploy ivs-stack-dev-v2 --profile ngenux-ivs",
+    "deploy-qa": "npm run cdk-bootstrap && cdk deploy ivs-stack-qa --profile ngenux-ivs",
+    "fe-build-deploy-dev-aws-pipeline": "npm run fe-build && npm run cdk-bootstrap-aws-pipeline && npm run fe-deploy-dev-aws-pipeline",
+    "fe-build-deploy-dev": "npm run fe-build && npm run cdk-bootstrap-aws-pipeline && npm run fe-deploy-dev",
+    "fe-build": "cd ../web-ui && npm install && npm run build",
+    "fe-deploy-dev-aws-pipeline": "cdk deploy ivs-frontend-stack-dev-v2 --require-approval never",
+    "fe-deploy-dev": "cdk deploy ivs-frontend-stack-dev-v2 --require-approval never --profile ngenux-ivs",
+    "fe-build-deploy-qa": "npm run fe-build && npm run cdk-bootstrap && npm run fe-deploy-qa",
+    "fe-deploy-qa": "cdk deploy ivs-frontend-stack-qa --require-approval never --profile ngenux-ivs"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.19",
+    "aws-cdk": "^2.1010.0",
+    "cross-env": "^7.0.3",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.3.3"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ivs": "^3.780.0",
+    "aws-cdk-lib": "2.190.0",
+    "constructs": "^10.0.0",
+    "source-map-support": "^0.5.21"
+  }
+}

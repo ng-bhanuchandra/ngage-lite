@@ -1,0 +1,67 @@
+version: 0.2
+
+env:
+  variables:
+    CDK_DEFAULT_REGION: us-east-1
+    CDK_DEFAULT_ACCOUNT: 207567798099
+    SECRET_NAME: ivs2-app-frontend-secrets
+    CERTIFICATE_ARN: arn:aws:acm:us-east-1:207567798099:certificate/6568acf4-a4f5-4064-9e7f-c61843382f0e
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      # Install global CDK
+      - npm install -g aws-cdk
+      - yum install -y jq
+      # Install backend dependencies
+      - cd cdk && npm install
+      - cd api && npm install
+      - cd ../streamEventsApi && npm install
+      - cd ..
+
+  build:
+    commands:
+      # Deploy backend
+      - npm run deploy-dev-aws-pipeline
+
+      # Fetch CloudFormation output
+      - echo "Fetching API Base URL..."
+      - export VITE_API_BASE_URL=$(aws cloudformation describe-stacks --stack-name ivs-stack-dev-v2 --query "Stacks[0].Outputs[?OutputKey=='apiBaseUrl'].OutputValue" --output text)
+      - export VITE_S3_BUCKET_NAME=$(aws cloudformation describe-stacks --stack-name ivs-stack-dev-v2 --query "Stacks[0].Outputs[?OutputKey=='s3BucketName'].OutputValue" --output text)
+      # - export VITE_WEBSOCKET_URL=$(aws cloudformation describe-stacks --stack-name ivs-stack-dev-v2 --query "Stacks[0].Outputs[?OutputKey=='socketServerUrl'].OutputValue" --output text)
+
+      # Fetch secrets from Secrets Manager (no jq)
+      - echo "Fetching frontend secrets..."
+      - export SECRET_STRING=$(aws secretsmanager get-secret-value --secret-id $SECRET_NAME --query SecretString --output text)
+
+      # Parse each value manually using bash string tricks
+      - export VITE_AUTH0_DOMAIN=$(echo $SECRET_STRING | grep -o '"VITE_AUTH0_DOMAIN":"[^"]*"' | cut -d':' -f2 | tr -d '"')
+      - export VITE_AUTH0_CLIENT_ID=$(echo $SECRET_STRING | grep -o '"VITE_AUTH0_CLIENT_ID":"[^"]*"' | cut -d':' -f2 | tr -d '"')
+      - export VITE_AUTH0_AUDIENCE=$(echo $SECRET_STRING | jq -r '.VITE_AUTH0_AUDIENCE')
+      - export VITE_AUTH0_CALLBACK_URL=$(echo $SECRET_STRING | jq -r '.VITE_AUTH0_CALLBACK_URL')
+      - export VITE_CHAT_REGION=$(echo $SECRET_STRING | grep -o '"VITE_CHAT_REGION":"[^"]*"' | cut -d':' -f2 | tr -d '"')
+      - export VITE_AUTH0_NAMESPACE=$(echo $SECRET_STRING | jq -r '.VITE_AUTH0_NAMESPACE')
+      - export VITE_AI_CHATBOT=$(echo $SECRET_STRING | jq -r '.VITE_AI_CHATBOT')
+      - export VITE_WEBSOCKET_URL_TEMP=$(echo $SECRET_STRING | jq -r '.VITE_WEBSOCKET_URL_TEMP')
+      # Write .env file for frontend
+      - cd ../web-ui
+      
+      - echo "VITE_API_BASE_URL=$VITE_API_BASE_URL" > .env
+      - echo "VITE_WEBSOCKET_URL=$VITE_WEBSOCKET_URL_TEMP" >> .env
+      - echo "VITE_S3_BUCKET_NAME=$VITE_S3_BUCKET_NAME" >> .env
+      - echo "VITE_AUTH0_DOMAIN=$VITE_AUTH0_DOMAIN" >> .env
+      - echo "VITE_AUTH0_CLIENT_ID=$VITE_AUTH0_CLIENT_ID" >> .env
+      - echo "VITE_AUTH0_AUDIENCE=$VITE_AUTH0_AUDIENCE" >> .env
+      - echo "VITE_AUTH0_CALLBACK_URL=$VITE_AUTH0_CALLBACK_URL" >> .env
+      - echo "VITE_CHAT_REGION=$VITE_CHAT_REGION" >> .env
+      - echo "VITE_AUTH0_NAMESPACE=$VITE_AUTH0_NAMESPACE" >> .env
+      - echo "VITE_AI_CHATBOT=$VITE_AI_CHATBOT" >> .env
+
+
+      # Show final .env (optional for debugging)
+      - cat .env
+
+      # Build and deploy frontend
+      - cd ../cdk && npm run fe-build-deploy-dev-aws-pipeline

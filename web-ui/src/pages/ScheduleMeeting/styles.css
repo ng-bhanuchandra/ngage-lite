@@ -1,0 +1,17 @@
+/* Let’s scope it with [data-scheduler-form] so it only affects your schedule page */
+form[data-scheduler-form] input[type="date"]::-webkit-calendar-picker-indicator,
+form[data-scheduler-form] input[type="time"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0.5rem;      /* Adjust as needed for your design */
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  z-index: 10;
+  opacity: 1;         /* Keep the icon visible */
+}
+
+/* Provide enough padding on the input so text doesn't overlap icon */
+form[data-scheduler-form] input[type="date"],
+form[data-scheduler-form] input[type="time"] {
+  padding-right: 2.5rem; 
+}
